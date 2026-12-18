@@ -38,7 +38,7 @@ h1{font-size:24px;line-height:1.1;font-weight:800;margin:0;white-space:nowrap}
 #gau div{position:relative;height:12px;background:#d9dfe6;border-radius:6px;margin-top:3px}
 #gau i{position:absolute;top:0;bottom:0;background:#19a35b;border-radius:3px}#gau u{position:absolute;top:-4px;width:6px;height:20px;margin-left:-3px;background:var(--ink);border-radius:3px}
 #gau.ok b{color:#0b7a3b}
-#msg{justify-self:center;background:var(--red);color:#fff;font-weight:700;border-radius:8px;padding:6px 14px;margin-top:8px;width:max-content;max-width:100%}
+#msg{min-width:0;justify-self:center;background:var(--red);color:#fff;font-weight:700;border-radius:8px;padding:6px 14px;margin-top:8px;width:max-content;max-width:100%}
 #msg.ok{background:#0b7a3b}
 @media(max-width:720px) and (min-height:501px){
 h1{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}header{padding:6px 12px;gap:10px}.num{font-size:19px;gap:10px}header .seg button{padding:4px 8px;font-size:14px}.num small{display:none}
@@ -51,7 +51,7 @@ h1{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}header{paddi
 <div class="num"><span><span id="score">100</span> <small>điểm</small></span><span id="time">0:00</span></div></header>
 <div class="mid">
 <div class="mir" id="ml"><span>Gương trái</span></div>
-<div class="c" style="display:grid"><div id="coach"><b id="stepT">Đang dựng sân tập…</b><p id="stepP">Chờ một chút để tải mô hình 3D.</p></div><div id="gau" hidden><b id="gT"></b><div><i></i><u id="gM"></u></div></div><div id="msg" role="status" hidden></div></div>
+<div class="c" style="display:grid;grid-template-columns:minmax(0,1fr)"><div id="coach"><b id="stepT">Đang dựng sân tập…</b><p id="stepP">Chờ một chút để tải mô hình 3D.</p></div><div id="gau" hidden><b id="gT"></b><div><i></i><u id="gM"></u></div></div><div id="msg" role="status" hidden></div></div>
 <div class="mir" id="mr"><span>Gương phải</span></div>
 </div>
 <style>
@@ -111,6 +111,7 @@ dialog .seg{width:max-content;max-width:100%}
 <h3>Độ rộng nơi đỗ</h3><div class="seg" id="size"><button data-v="std">Chuẩn sa hình</button><button data-v="wide">Nới 40 cm</button></div>
 <h3>Vị trí xuất phát</h3><div class="seg" id="start"><button data-v="fix">Cố định</button><button data-v="rnd">Ngẫu nhiên</button></div>
 <h3>Âm thanh</h3><div class="seg" id="snd"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div>
+<h3>Chuồng ghép dọc</h3><div class="seg" id="side"><button data-v="left">Bên trái</button><button data-v="right">Bên phải</button></div>
 <h3>Giọng đọc</h3><div class="seg" id="voice"><button data-v="on">Bật</button><button data-v="off">Tắt</button></div>
 <h3>Gợi ý trên đường</h3><div class="seg" id="hintS"><button data-v="1">Hiện</button><button data-v="0">Ẩn</button></div>
 <h3>Điều khiển</h3>
@@ -131,7 +132,7 @@ const $=i=>document.getElementById(i),T=window.THREE,PI=Math.PI,clamp=(v,a,b)=>M
 const vn=(n,d=1)=>n.toFixed(d).replace('.',',');
 // ---------- Thông số xe (cỡ sedan hạng B) ----------
 const A=4.425,B=1.73,WB=2.55,RO=.95,F=A-RO,TY=.84,TC=.74,RMIN=3.68,KMAX=1/RMIN,MARG=.45,XEND=11,KMH=3.6;
-const cfg={task:'exam',cam:'orb',size:'std',start:'fix',snd:'on',voice:'on',hint:true};
+const cfg={task:'exam',cam:'orb',size:'std',start:'fix',snd:'on',voice:'on',side:'left',hint:true};
 let best={};
 try{Object.assign(cfg,JSON.parse(localStorage.ghepxe2||'{}'));best=JSON.parse(localStorage.ghepxeBest||'{}')}catch(e){}
 const save=()=>{try{localStorage.ghepxe2=JSON.stringify(cfg);localStorage.ghepxeBest=JSON.stringify(best)}catch(e){}};
@@ -143,9 +144,20 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // ---------- Nơi đỗ (dùng chung cho tập riêng và sa hình) ----------
 function bay(k,f,s0){
   const e=cfg.size==='wide'?.4:0;
+  if(k==='doc'&&cfg.side!=='right'){ // chuồng bên trái: f là mép trái làn, chuồng ở z âm
+    const w=B+.6+e,d=A+1,z0=.35+B/2,th=PI/4,wx=RMIN-2*RMIN*Math.sin(th),z1=z0+RMIN-2*RMIN*Math.cos(th),zf=-.5-F;
+    return{k,f,s0,sg:-1,rv:2,gap:[.25,.5],W:1.2*A,x:w/2,d,z0,wx,poses:[[wx,z0,0],[wx+RMIN*Math.sin(th),z0+RMIN*(1-Math.cos(th)),th],[0,z1,PI/2],[0,zf,PI/2]],
+    next:[p=>p.x>wx-.12,p=>p.h>th-.07,p=>p.h>PI/2-.07],
+    inn:[[1,RMIN*th],[-1,-RMIN*(PI/2-th)],[0,zf-z1]],out:[[0,z1-zf],[-1,RMIN*PI/2],[0,.01]],
+    steps:[['Bám sát lề trái','Chạy thẳng, thân xe cách vạch trái 30 đến 50 cm. Dừng khi vai bạn ngang khoảng giữa chuồng.'],
+    ['Đánh hết lái phải, tiến lên','Xoay 1,5 vòng sang phải rồi tiến chậm. Dừng khi xe chéo 45 độ, gương trái thấy cửa chuồng.'],
+    ['Đánh hết lái trái, lùi','Xoay hết sang trái rồi lùi. Nhìn gương trái, giữ bánh sau cách góc chuồng 20 đến 40 cm.'],
+    ['Trả thẳng lái, lùi vào','Thân xe song song hai vạch thì trả thẳng lái. Lùi đến khi cả xe nằm gọn trong chuồng rồi dừng.'],
+    ['Đã ghép xong, lái ra','Tiến thẳng ra, khi bánh sau gần tới cửa chuồng thì đánh hết lái trái để về làn.']]};
+  }
   if(k==='doc'){
     const w=B+.6+e,d=A+1,z0=-3,zf=.5+A-RO;
-    return{k,f,s0,W:1.2*A,x:w/2,d,z0,wx:RMIN,poses:[[RMIN,z0,0],[0,z0+RMIN,-PI/2],[0,zf,-PI/2]],
+    return{k,f,s0,sg:1,rv:1,next:[p=>p.x>RMIN-.12,p=>p.h<-PI/2+.07],W:1.2*A,x:w/2,d,z0,wx:RMIN,poses:[[RMIN,z0,0],[0,z0+RMIN,-PI/2],[0,zf,-PI/2]],
     inn:[[1,-RMIN*PI/2],[0,-(zf-z0-RMIN)]],out:[[0,zf-z0-RMIN],[1,RMIN*PI/2],[0,.01]],
     steps:[['Tiến qua nơi đỗ','Giữ lái thẳng, chạy qua nơi đỗ rồi dừng khi xe trùng khung vàng.'],
     ['Đánh hết lái phải, lùi','Xoay 1,5 vòng sang phải rồi lùi. Nhìn gương phải để bánh sau không cắt góc.'],
@@ -153,7 +165,7 @@ function bay(k,f,s0){
     ['Đã ghép xong, lái ra','Tiến thẳng ra, khi bánh sau gần tới miệng nơi đỗ thì đánh hết lái phải để về làn.']]};
   }
   const len=1.5*A+e,d=1.25*B+e/2,z0=-1.5,zf=1.25*B/2,xf=-1.5*A/2+.25+RO,th=Math.acos(1-(zf-z0)/(2*RMIN)),xs=xf+2*RMIN*Math.sin(th);
-  return{k,f,s0,W:4.5,x:len/2,d,z0,wx:xs,poses:[[xs,z0,0],[xs-RMIN*Math.sin(th),z0+RMIN*(1-Math.cos(th)),-th],[xf,zf,0]],
+  return{k,f,s0,sg:1,rv:1,gap:[.45,.85],next:[p=>p.x>xs-.12,p=>p.h<-th+.07],W:4.5,x:len/2,d,z0,wx:xs,poses:[[xs,z0,0],[xs-RMIN*Math.sin(th),z0+RMIN*(1-Math.cos(th)),-th],[xf,zf,0]],
   inn:[[1,-RMIN*th],[-1,-RMIN*th]],out:[[-1,RMIN*th],[1,RMIN*th],[0,.01]],
   steps:[['Tiến qua nơi đỗ','Giữ xe song song, cách vạch phải khoảng 60 cm. Dừng khi xe trùng khung vàng.'],
   ['Đánh hết lái phải, lùi',`Xoay 1,5 vòng sang phải rồi lùi đến khi xe chéo khoảng ${Math.round(th/D2)} độ so với làn.`],
@@ -165,8 +177,8 @@ let L,PT; // L.prims: các mảnh đường; PT: tim đường theo quãng đư�
 function layout(){
   const pr=[],rect=(x,z,h,len,w,o={})=>pr.push({x,z,h,len,w,...o});
   L={prims:pr};PT=null;
-  const addBay=b=>{const p=toW(b.f,0,0);rect(...p,b.f.h+PI/2,b.d,b.x*2,{yel:1,cap1:1,e0:.3});};
-  if(!exam()){const b=bay(cfg.task,{x:0,z:0,h:0},0);L.bay=b;rect(-30,-b.W/2,0,60,b.W);addBay(b);return}
+  const addBay=b=>{const p=toW(b.f,0,0);rect(...p,b.f.h+b.sg*PI/2,b.d,b.x*2,{yel:1,cap1:1,e0:.3});};
+  if(!exam()){const b=bay(cfg.task,{x:0,z:0,h:0},0);L.bay=b;rect(-30,-b.sg*b.W/2,0,60,b.W);addBay(b);return}
   PT=[];let x=0,z=0,h=0,s=0,W=4.2;
   const put=()=>PT.push({x,z,h,s});put();
   const S=(len,o={})=>{const e0=o.e0||0,e1=o.e1||0;rect(x-Math.cos(h)*e0,z-Math.sin(h)*e0,h,len+e0+e1,W,o.c||{});const n=Math.max(1,Math.round(len/.25)),d=len/n;for(let i=0;i<n;i++){x+=Math.cos(h)*d;z+=Math.sin(h)*d;s+=d;put()}};
@@ -180,7 +192,7 @@ function layout(){
     const X=x,Z=toZ(t);const cz=Z+2.1;rect(x+6.5,cz,PI,24,8.4,{cap0:1,cap1:1,deco:1});rect(x-2.1,z,PI/2,22,8.4,{cap0:1,cap1:1,deco:1});M.cross=[X-2.1,cz];}
   S(8);W=N;M.s=s;S(1);C(4.4,-180);C(4.4,180);S(2);M.sE=s;
   const f=(w)=>{const p=PT[PT.length-1];return p};
-  W=1.2*a;{const t=s,p0={x,z,h};S(28);const o=toW(p0,17,W/2);L.doc=bay('doc',{x:o[0],z:o[1],h},t+17);addBay(L.doc)}
+  W=1.2*a;{const t=s,p0={x,z,h};S(35);const o=toW(p0,24,cfg.side==='right'?W/2:-W/2);L.doc=bay('doc',{x:o[0],z:o[1],h},t+24);addBay(L.doc)}
   W=4.2;C(8,-90);W=4.5;{const t=s,p0={x,z,h};S(30);const o=toW(p0,17,W/2);L.ngang=bay('ngang',{x:o[0],z:o[1],h},t+17);addBay(L.ngang)}
   W=4.2;C(8,90);M.rail=s+9;S(22);C(8,90);M.gear=s+8;S(120,{c:{cap1:1}});M.end=M.gear+100;
   function toZ(t){return PT.find(p=>p.s>=t-.01).z}
@@ -188,7 +200,7 @@ function layout(){
   const R=(s0,n)=>({from:s0,n});
   L.st=[['Xuất phát',0,M.start+9,0],['Dừng nhường người đi bộ',M.ped-12,M.ped+5,M.ped-20],['Dừng và khởi hành ngang dốc',M.ramp-3,M.hill+6,M.ramp-11],
   ['Vệt bánh xe, đường vuông góc',M.trk-6,M.sqE+3,M.trk-13],['Qua ngã tư có đèn',M.light-7,M.lightE+F,M.light-12],['Đường vòng quanh co',M.s,M.sE+F,M.s-5],
-  ['Ghép xe dọc',L.doc.s0-8,L.doc.s0+11,L.doc.s0-15.5],['Ghép xe ngang',L.ngang.s0-8,L.ngang.s0+11,L.ngang.s0-16],['Dừng ở chỗ đường sắt',M.rail-10,M.rail+9,M.rail-12],
+  ['Ghép xe dọc',L.doc.s0-8,L.doc.s0+11,L.doc.s0-21],['Ghép xe ngang',L.ngang.s0-8,L.ngang.s0+11,L.ngang.s0-16],['Dừng ở chỗ đường sắt',M.rail-10,M.rail+9,M.rail-12],
   ['Thay đổi số, tăng tốc',M.gear,M.gear+72,M.gear-8],['Kết thúc',M.gear+76,M.end+2,M.gear+74]].map(([name,from,to,sp],i)=>({n:i+1,name,from,to,sp}));
 }
 // khoảng cách ra ngoài lòng đường (hợp của mọi mảnh)
@@ -214,7 +226,7 @@ const wheels=s=>[[0,-TY],[0,TY],[WB,-TY],[WB,TY]].map(p=>toW(s,...p));
 const corners=s=>[[-RO,-B/2],[-RO,B/2],[F,-B/2],[F,B/2]].map(p=>toW(s,...p));
 const curBay=()=>exam()?(g.e.b===7&&g.e.in?L.doc:g.e.b===8&&g.e.in?L.ngang:null):L.bay;
 const locPose=b=>{const[x,z]=toL(b.f,g.x,g.z);return{x,z,h:wrap(g.h-b.f.h)}};
-const inBay=(b,p)=>corners(p).every(([x,z])=>Math.abs(x)<=b.x&&z>=0&&z<=b.d);
+const inBay=(b,p)=>corners(p).every(([x,z])=>Math.abs(x)<=b.x&&z*b.sg>=0&&z*b.sg<=b.d);
 function move(s,ds){const k=s.st*KMAX;if(Math.abs(k)<1e-5){s.x+=ds*Math.cos(s.h);s.z+=ds*Math.sin(s.h)}else{const h=s.h+ds*k;s.x+=(Math.sin(h)-Math.sin(s.h))/k;s.z-=(Math.cos(h)-Math.cos(s.h))/k;s.h=h}}
 // ---------- Âm thanh: chuông, máy nổ, xi nhan, còi lùi, giọng đọc ----------
 let ac,eng,mT;
@@ -289,7 +301,7 @@ function rules(dt){
 }
 // ---------- Xe mẫu ----------
 function track(){const M=L.m,sm=(s,a,b)=>{const u=clamp((s-a)/5,0,1)*clamp((b-s)/4,0,1);return u*u*(3-2*u)};
-  const d=L.doc,n=L.ngang;return s=>.3*sm(s,M.trk-WB-6.5,M.trk+M.trkL+4)+(d.z0+d.W/2)*sm(s,d.s0-13,d.s0+d.wx+6)+(n.z0+n.W/2)*sm(s,n.s0-14,n.s0+n.wx+7)}
+  const d=L.doc,n=L.ngang;return s=>.3*sm(s,M.trk-WB-6.5,M.trk+M.trkL+4)+(d.z0+d.sg*d.W/2)*sm(s,d.s0-20,d.s0+d.wx+(d.sg<0?6.6:6))+(n.z0+n.W/2)*sm(s,n.s0-14,n.s0+n.wx+7)}
 function examDemo(){const M=L.m,e=()=>g.e,q=[],go=(s,v=2.6)=>q.push({s,v}),w=t=>q.push({w:t}),f=fn=>q.push({f:fn}),u=fn=>q.push({u:fn}),o=a=>a.forEach(k=>q.push({o:[...k]}));
   const gap=F+.22,A1=b=>fromB<=b;
   if(A1(1)){w(.8);f(()=>{e().belt=1;snd.belt()});u(()=>e().go);w(.5);f(()=>e().bl=-1);w(.6);go(M.start+5.2-F);f(()=>e().bl=0)}
@@ -334,10 +346,10 @@ function tick(dt){
   if(out>.005&&(!e||e.in&&[4,6,7,8].includes(e.b))){if(!g.tch){g.tch=1;g.tT=0;g.hits++;pen(5,'Bánh đè vạch')}g.tT+=dt;if(g.tT>5){g.tT=0;pen(5,'Vẫn đang đè vạch')}}else if(out<=0)g.tch=0;
   if(!e&&g.t>120*(g.late+1)){g.late++;pen(5,'Quá 2 phút')}
   if(b){const p=locPose(b);
-    if(!g.ph&&inBay(b,p)&&Math.abs(g.v)<.02){g.still+=dt;if(g.still>.5){g.ph=1;g.step=3;const a=b.k==='doc'?p.h+PI/2:p.h,c=corners(p);
-      g.q={a:Math.abs(a)/D2,l:b.x-Math.max(...c.map(q=>q[0])),r:b.x+Math.min(...c.map(q=>q[0])),k:b.d-Math.max(...c.map(q=>q[1]))};
+    if(!g.ph&&inBay(b,p)&&Math.abs(g.v)<.02){g.still+=dt;if(g.still>.5){g.ph=1;g.step=b.poses.length;const a=wrap(p.h-b.poses[b.poses.length-1][2]),c=corners(p);
+      g.q={a:Math.abs(a)/D2,l:b.x-Math.max(...c.map(q=>q[0])),r:b.x+Math.min(...c.map(q=>q[0])),k:b.d-Math.max(...c.map(q=>q[1]*b.sg))};
       say('Đã ghép vào nơi đỗ, lái ra nhé',1);snd.ok();speak('Đã ghép xe vào nơi đỗ')}}else if(!g.ph)g.still=0;
-    if(!g.ph){if(g.step===0&&p.x>b.poses[0][0]-.12)g.step=1;if(g.step===1&&p.h<b.poses[1][2]+.07)g.step=2}
+    if(!g.ph){const n=b.next[g.step];if(n&&n(p))g.step++}
     if(!e&&toW(p,F,0)[0]>XEND&&Math.abs(p.h)<.6&&!demo){const ok=g.score>=80;return g.ph?end(ok,ok?'Đạt':'Chưa đạt',ok?'Xe đã vào nơi đỗ và ra khỏi bài.':'Xe đã vào được nơi đỗ nhưng còn dưới 80 điểm.'):end(false,'Chưa ghép mà đã rời bài','Xe phải nằm gọn trong nơi đỗ và dừng lại trước khi qua vạch kết thúc.')}}
   if(e)rules(dt);
   if(!over&&g.run&&!demo){const n=hist[hist.length-1];if(!n||g.t-n.t>=.1){hist.push({...g,e:e&&{...e}});if(hist.length>1200)hist.shift()}}
@@ -359,11 +371,11 @@ function end(ok,t,p){
 function reset(){over=false;hist=[];zero=false;g=fresh();if($('res').open)$('res').close();$('msg').hidden=true;V&&V.snap()}
 function back(){if(demo||!hist.length)return;const t=g.t-3;while(hist.length>1&&hist[hist.length-1].t>t)hist.pop();const n=hist[hist.length-1];g={...n,v:0,rew:1,e:n.e&&{...n.e}};over=false;if($('res').open)$('res').close();$('msg').hidden=true}
 function sync(){
-  for(const k of['task','cam','size','start','snd','voice'])for(const b of $(k).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[k]);
+  for(const k of['task','cam','size','start','snd','voice','side'])for(const b of $(k).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[k]);
   for(const b of $('hintS').children)b.setAttribute('aria-pressed',!!+b.dataset.v===!!cfg.hint);
   $('bHint').setAttribute('aria-pressed',cfg.hint);$('bDemo').setAttribute('aria-pressed',!!demo);$('bDemo').textContent=demo?'Dừng mẫu':'Xem mẫu';
   const E=exam();$('ex').hidden=!E;$('cam').hidden=E;$('bHint').hidden=E;$('bCam').hidden=!E;
-  const a=A,f=(t,n)=>`${t} ${vn(n,2)} m`;$('dim').textContent=`Xe dài 4,43 m, rộng 1,73 m. Các hình tính theo QCVN 15:2026/BCA cho hạng B: ${f('ghép dọc dài',a+1)}, ${f('rộng',B+.6)}; ${f('ghép ngang dài',1.5*a)}, ${f('rộng',1.25*B)}; ${f('đường vuông góc và chữ S rộng',2.2*B)}; dốc 10% dài 15 m; vệt bánh xe dài ${vn(a,2)} m; đường sắt cách vạch dừng 5 m; biển đổi số ở 20, 45 và 70 m. Đường nối giữa các bài và bề rộng làn ghép ngang (4,5 m) do trang tự chọn.`+(cfg.size==='wide'?' Đang nới rộng nơi đỗ 40 cm và vệt bánh xe 25 cm.':'');
+  const a=A,f=(t,n)=>`${t} ${vn(n,2)} m`;$('dim').textContent=`Xe dài 4,43 m, rộng 1,73 m. Các hình tính theo QCVN 15:2026/BCA cho hạng B: ${f('ghép dọc dài',a+1)}, ${f('rộng',B+.6)}; ${f('ghép ngang dài',1.5*a)}, ${f('rộng',1.25*B)}; ${f('đường vuông góc và chữ S rộng',2.2*B)}; dốc 10% dài 15 m; vệt bánh xe dài ${vn(a,2)} m; đường sắt cách vạch dừng 5 m; biển đổi số ở 20, 45 và 70 m. Quy chuẩn 2026 ghi chuồng dọc nằm bên phải làn, còn sân và bài dạy phổ biến đặt bên trái nên trang mặc định bên trái. Đường nối giữa các bài và bề rộng làn ghép ngang (4,5 m) do trang tự chọn.`+(cfg.size==='wide'?' Đang nới rộng nơi đỗ 40 cm và vệt bánh xe 25 cm.':'');
 }
 function startDemo(){if(demo){demo=null;reset();sync();return}audio();demo={q:[]};reset();demo.q=exam()?examDemo():bayDemo(L.bay);if(exam())demo.off=track();sync()}
 function openMap(){if(!$('map').open)$('map').showModal()}
@@ -371,7 +383,7 @@ function drawMap(){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of PT){x0=Math.
   x0-=9;x1+=9;z0-=10;z1+=16;const n=v=>v.toFixed(1),prim=p=>{if(p.arc){const a0=p.h-p.g*PI/2,q=[];for(let i=0;i<=16;i++){const t=a0+p.g*p.a*i/16;q.push(n(p.cx+Math.cos(t)*p.R)+' '+n(p.cz+Math.sin(t)*p.R))}return`<path d="M${q.join('L')}" stroke-width="${p.w}"/>`}
     const a=[p.x,p.z],b=toW(p,p.len,0);return`<path d="M${n(a[0])} ${n(a[1])}L${n(b[0])} ${n(b[1])}" stroke-width="${n(p.w)}" ${p.yel?'stroke="#ffd21f"':''}/>`};
   const pos=[1,M=>M.ped,M=>M.hill,M=>M.sq+4,M=>M.light,M=>M.s+14,()=>L.doc.s0,()=>L.ngang.s0,M=>M.rail,M=>M.gear+40,M=>M.end];
-  $('mS').innerHTML=`<svg viewBox="${n(x0)} ${n(z0)} ${n(x1-x0)} ${n(z1-z0)}" role="img" aria-label="Sơ đồ sa hình 11 bài"><g fill="none" stroke="#4d555d">${L.prims.map(prim).join('')}</g><path d="M${PT.filter((p,i)=>i%6===0).map(p=>n(p.x)+' '+n(p.z)).join('L')}" fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="2 1.6"/>${pos.map((q,i)=>{const p=pAt(i?q(L.m):2),o=toW(p,0,-5.6);return`<circle cx="${n(o[0])}" cy="${n(o[1])}" r="4" fill="#0a4da3" stroke="#fff" stroke-width=".7"/><text x="${n(o[0])}" y="${n(o[1]+1.7)}" font-size="4.8" font-weight="800" fill="#fff" text-anchor="middle">${i+1}</text>`}).join('')}</svg>`;
+  $('mS').innerHTML=`<svg viewBox="${n(x0)} ${n(z0)} ${n(x1-x0)} ${n(z1-z0)}" role="img" aria-label="Sơ đồ sa hình 11 bài"><g fill="none" stroke="#4d555d">${L.prims.map(prim).join('')}</g><path d="M${PT.filter((p,i)=>i%6===0).map(p=>n(p.x)+' '+n(p.z)).join('L')}" fill="none" stroke="#fff" stroke-width=".5" stroke-dasharray="2 1.6"/>${pos.map((q,i)=>{const p=pAt(i?q(L.m):2),o=toW(p,0,i===6&&L.doc.sg<0?6:-5.6);return`<circle cx="${n(o[0])}" cy="${n(o[1])}" r="4" fill="#0a4da3" stroke="#fff" stroke-width=".7"/><text x="${n(o[0])}" y="${n(o[1]+1.7)}" font-size="4.8" font-weight="800" fill="#fff" text-anchor="middle">${i+1}</text>`}).join('')}</svg>`;
   $('stl').innerHTML=L.st.map(s=>`<button data-n="${s.n}"><b>${s.n}</b>${s.name}</button>`).join('')}
 // ---------- Cảnh 3D ----------
 function boot(){
@@ -416,10 +428,10 @@ function build(){
   const word=(f,x,t,w=3.4,h=1,bg='#5d646b')=>{const q=toW(f,x,0),o=G(new T.PlaneGeometry(w,h),gm('#fff',{map:text(t,bg,'#fff')}),-22);o.position.set(q[0],0,q[1]);o.rotation.order='YXZ';o.rotation.y=-f.h-PI/2;o.rotation.x=-PI/2};
   const zebra=(f,x,w)=>{for(let z=-w/2+.2;z<w/2-.2;z+=.8)mark(f,x,x+2.4,z,z+.4)};
   // nơi đỗ: miệng nét đứt, cọc tiêu, biển
-  for(const b of E?[L.doc,L.ngang]:[L.bay]){const f=b.f,X=b.x,D=b.d;for(let x=-X+.15;x<X-.2;x+=.6)mark(f,x,x+.3,0,.08,gY);
-    for(const[x,z]of[[-X-.75,.75],[X+.75,.75],[-X-.75,D+.75],[X+.75,D+.75]]){const q=toW(f,x,z);M(new T.CylinderGeometry(.05,.05,1.2,10),mat('#f26a1b'),q[0],.6,q[1],lay);for(const y of[.75,1])M(new T.CylinderGeometry(.053,.053,.11,10),white,q[0],y,q[1],lay,0);M(new T.CylinderGeometry(.16,.18,.06,14),mat('#222'),q[0],.03,q[1],lay)}
-    post(f,X+1.6,1.2,['P',['NƠI ĐỖ XE',1,.26,88]])}
-  if(!E){const f={x:0,z:-L.bay.W/2,h:0};mark(f,XEND,XEND+.2,-L.bay.W/2,L.bay.W/2);word(f,XEND+.9,'KẾT THÚC')}
+  for(const b of E?[L.doc,L.ngang]:[L.bay]){const f=b.f,X=b.x,D=b.d;for(let x=-X+.15;x<X-.2;x+=.6)mark(f,x,x+.3,Math.min(0,b.sg*.08),Math.max(0,b.sg*.08),gY);
+    for(const[x,z]of[[-X-.75,.75],[X+.75,.75],[-X-.75,D+.75],[X+.75,D+.75]]){const q=toW(f,x,z*b.sg);M(new T.CylinderGeometry(.05,.05,1.2,10),mat('#f26a1b'),q[0],.6,q[1],lay);for(const y of[.75,1])M(new T.CylinderGeometry(.053,.053,.11,10),white,q[0],y,q[1],lay,0);M(new T.CylinderGeometry(.16,.18,.06,14),mat('#222'),q[0],.03,q[1],lay)}
+    post(f,X+1.6,1.2*b.sg,['P',['NƠI ĐỖ XE',1,.26,88]])}
+  if(!E){const f={x:0,z:-L.bay.sg*L.bay.W/2,h:0};mark(f,XEND,XEND+.2,-L.bay.W/2,L.bay.W/2);word(f,XEND+.9,'KẾT THÚC')}
   else{const m=L.m,at2=s=>pAt(s),W=4.2,side=W/2+1;
     const stopAt=(s,w=W)=>mark(at2(s),0,.25,-w/2,w/2);
     stopAt(m.start);word(at2(m.start),1.1,'XUẤT PHÁT');mark(at2(m.start+5),0,.1,W/2-.8,W/2);
@@ -508,9 +520,9 @@ function draw(){
   const on=performance.now()%720<360,bl=e?e.bl:0;ind.forEach((m,i)=>m.color.set(on&&(bl===2||bl===(i?1:-1))?'#ffb52e':'#7a4a12'));bk.color.set(Math.abs(g.v)<.05||!demo&&!ped.f&&!keys.ArrowUp&&!keys.w&&g.v>0?'#ff3b30':'#8a1216');
   if(e){const c=lightOf(e)[0];for(const l of lamps)['r','y','g'].forEach((k,i)=>l[i].material.color.set(c===k?{r:'#ff3626',y:'#ffc928',g:'#25e06b'}[k]:'#2b3036'));
     if(man){const far=e.b===2&&e.stp===1&&!e.dn?clamp((g.t-e.ok)/3.2,0,1):e.b>2||e.b===2&&e.dn?1:0,q=toW(man.f,0,3.1-6.2*far);man.position.set(q[0],0,q[1]);man.rotation.y=-man.f.h+PI/2;const w=far>0&&far<1?Math.sin(g.t*9)*.5:0;man.l[0].rotation.z=w;man.l[1].rotation.z=-w}}
-  const hint=cfg.hint||demo,k0=demo&&demo.q[0],dir=k0&&k0.o?Math.sign(k0.o[1]):g.v<-.01||Math.abs(g.v)<=.01&&g.dir<0||curBay()&&g.step>0&&g.step<3&&!g.v?-1:1;
+  const hint=cfg.hint||demo,k0=demo&&demo.q[0],dir=k0&&k0.o?Math.sign(k0.o[1]):g.v<-.01||Math.abs(g.v)<=.01&&g.dir<0&&!curBay()||curBay()&&g.step>=curBay().rv&&g.step<curBay().poses.length&&!g.v?-1:1;
   track.forEach((m,j)=>{m.visible=!!hint;const p=m.geometry.attributes.position,s={x:g.x,z:g.z,h:g.h,st:g.st},z=(j?1:-1)*TC;for(let i=0;i<=N;i++){const a=toW(s,0,z-.09),b=toW(s,0,z+.09);p.setXYZ(i*2,a[0],yAt(...a)+.03,a[1]);p.setXYZ(i*2+1,b[0],yAt(...b)+.03,b[1]);move(s,dir*(e&&!curBay()?8:5.5)/N)}p.needsUpdate=true});
-  const bb=curBay();mk.visible=!!hint&&!!bb&&g.step<3;if(mk.visible){const p=bb.poses[g.step],q=toW(bb.f,p[0],p[1]);mk.position.set(q[0],0,q[1]);mk.rotation.y=-p[2]-bb.f.h}
+  const bb=curBay();mk.visible=!!hint&&!!bb&&g.step<bb.poses.length;if(mk.visible){const p=bb.poses[g.step],q=toW(bb.f,p[0],p[1]);mk.position.set(q[0],0,q[1]);mk.rotation.y=-p[2]-bb.f.h}
   const sl=e&&stopOf();zone.visible=!!hint&&!!sl;if(sl){const f=pAt(sl-.25),q=toW(f,0,0),y=yAt(...q);zone.position.set(q[0],y+.03,q[1]);zone.rotation.order='YZX';zone.rotation.set(-PI/2,0,0);zone.scale.set(1,1,1);zone.matrixAutoUpdate=false;const s=(yAt(...toW(f,.2,0))-yAt(...toW(f,-.2,0)))/.4;const X=new T.Vector3(Math.cos(f.h),s,Math.sin(f.h)).multiplyScalar(.5),Z=new T.Vector3(-Math.sin(f.h),0,Math.cos(f.h)).multiplyScalar(4.2);zone.matrix.makeBasis(X,Z,new T.Vector3(0,1,0)).setPosition(q[0],y+.03,q[1]);zone.matrixWorldNeedsUpdate=true}
   // mặt trời đi theo xe để bóng luôn nét
   const sx=Math.round(g.x),sz=Math.round(g.z);sun.position.set(sx-12,20,sz-9);sun.target.position.set(sx,0,sz);
@@ -570,20 +582,21 @@ function ui(){
   else if(lt&&lt[0]!=='r')gT=`Đèn ${lt[0]==='g'?'xanh':'vàng'} ${Math.ceil(lt[1])}s`;
   else if(e&&e.in&&e.b===4&&g.s<M.trk+M.trkL){const c=g.lat+TC-M.trkO;ok=Math.abs(c)<=M.trkW/2;gT=ok?'Bánh phải đúng vệt':`Bánh phải lệch ${c<0?'trái':'phải'} ${Math.round(Math.abs(c)*100)} cm`;const k=40;lo=50-M.trkW/2*k;hi=50+M.trkW/2*k;mp=clamp(50+c*k,1,99)}
   else if(e&&e.in&&e.b===10&&sf>M.gear+20){gT=`${km} km/h, số ${e.gear}`;ok=sf<M.gear+45?km>24&&e.gear===2:km<24&&e.gear===1}
+  const bb=curBay();let bg=0;if(bb&&bb.gap&&g.step===0){const p=locPose(bb),c=Math.min(...corners(p).map(q=>-q[1]*bb.sg));if(p.x>-10){bg=1;ok=c>=bb.gap[0]&&c<=bb.gap[1];gT=`Cách vạch ${bb.sg<0?'trái':'phải'} ${Math.round(c*100)} cm`;const k=60,a=q=>bb.sg<0?q*k:100-q*k;lo=Math.min(a(bb.gap[0]),a(bb.gap[1]));hi=Math.max(a(bb.gap[0]),a(bb.gap[1]));mp=clamp(a(c),1,99)}}
   if(lt&&e.bl!==1&&gT)gT+=', bật xi nhan phải';if(!cfg.hint&&!demo)gT='';gT=gT&&gT[0].toUpperCase()+gT.slice(1);
   const t=coach(),s=[g.score,fT(g.t),a,t.join(),!!demo,cfg.hint,cfg.task,km,gT,mp|0,e&&[e.bl,e.gear,e.belt,performance.now()%720<360]].join();if(s===last)return;last=s;
   $('score').textContent=g.score;$('time').textContent=fT(g.t);$('wg').setAttribute('transform',`rotate(${a})`);$('wheel').setAttribute('aria-valuenow',a);
   $('stx').textContent=(tr<.02?'Lái thẳng':`${g.st>0?'Phải':'Trái'} ${vn(tr,tr>1.49?1:2)} vòng`)+(e?` · ${km} km/h`:'');
   $('stepT').textContent=(demo?'Mẫu: ':'')+t[0];$('stepP').textContent=t[1];$('coach').style.display=cfg.hint||demo||e?'':'none';
-  const G=$('gau');G.hidden=!gT;document.body.classList.toggle('gx',!!gT);if(gT){$('gT').textContent=gT;G.className=ok?'ok':'';const tr2=G.children[1];tr2.hidden=!hi;if(hi){const i=tr2.children[0];i.style.left=lo+'%';i.style.width=hi-lo+'%';$('gM').style.left=mp+'%'}}
+  const G=$('gau');G.hidden=!gT;document.body.classList.toggle('gx',!!gT&&!bg);if(gT){$('gT').textContent=gT;G.className=ok?'ok':'';const tr2=G.children[1];tr2.hidden=!hi;if(hi){const i=tr2.children[0];i.style.left=lo+'%';i.style.width=hi-lo+'%';$('gM').style.left=mp+'%'}}
   if(e){const on=performance.now()%720<360;for(const[b,v]of[['bL',-1],['bR',1],['bH',2]]){$(b).classList.toggle('lit',e.bl===v?on:false);$(b).setAttribute('aria-pressed',e.bl===v)}
     $('bB').className=e.belt?'on1':'';$('bB').textContent=e.belt?'Đã thắt':'Thắt dây';$('bG').textContent='Số '+e.gear;$('bG').className=e.gear===2?'g2':''}
 }
 // ---------- Sự kiện ----------
 let V;
 const pick=(k,f)=>$(k).addEventListener('click',e=>{const v=e.target.dataset.v;if(v===undefined)return;cfg[k]=v;f&&f();save();sync()});
-const relay=()=>{demo=null;fromB=1;layout();V.build();reset();if(exam())drawMap();V.size()};
-pick('task',()=>{relay();if(exam())openMap()});pick('size',relay);pick('start',()=>{demo=null;reset()});pick('snd',()=>audio());pick('voice');pick('cam',()=>{V.look.y=V.look.p=0});
+const relay=()=>{demo=null;fromB=1;layout();V.build();V.orb.az=!exam()&&L.bay.sg<0?-.42:.42;reset();if(exam())drawMap();V.size()};
+pick('task',()=>{relay();if(exam())openMap()});pick('size',relay);pick('side',relay);pick('start',()=>{demo=null;reset()});pick('snd',()=>audio());pick('voice');pick('cam',()=>{V.look.y=V.look.p=0});
 $('hintS').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;cfg.hint=!!+v;save();sync()};
 const CN={orb:'Toàn cảnh',top:'Trên cao',in:'Ghế lái',rev:'Cam lùi'};$('bCam').onclick=()=>{const k=Object.keys(CN);cfg.cam=k[(k.indexOf(cfg.cam)+1)%4];V.look.y=V.look.p=0;save();sync();say('Góc nhìn: '+CN[cfg.cam],1)};
 const begin=n=>{audio();if(ss&&vv!==false&&cfg.voice==='on'&&cfg.snd==='on')try{ss.resume()}catch(e){}$('map').close();demo=null;fromB=n;reset();sync();if(n===1)speak('Thắt dây an toàn, chờ lệnh xuất phát')};
@@ -611,7 +624,7 @@ function start(d={}){
   layout();g=fresh();if(keep){g={...g,...d.g,v:0};fromB=d.fromB||1}sync();
   if(!T){$('stepT').textContent='Không tải được thư viện 3D';$('stepP').textContent='Kiểm tra mạng rồi mở lại trang.';return}
   try{V=boot()}catch(e){console.error(e);$('stepT').textContent='Trình duyệt không mở được 3D';$('stepP').textContent='Hãy bật tăng tốc phần cứng hoặc thử trình duyệt khác.';return}
-  V.build();V.size();if(exam()){drawMap();if(!keep)openMap()}let t0=performance.now();
+  V.build();if(!exam()&&L.bay.sg<0)V.orb.az=-.42;V.size();if(exam()){drawMap();if(!keep)openMap()}let t0=performance.now();
   const loop=t=>{if(!window.game.pause){const dt=Math.min(.05,(t-t0)/1000);t0=t;if(!paused())tick(dt);hum(dt);ui();V.draw()}else t0=t;requestAnimationFrame(loop)};
   window.game={pause:false,tick,draw(){ui();V.draw()},get s(){return{...g,demo:!!demo,over}},get L(){return L},begin,edit(f){demo.q=f(demo.q)},orb:V.orb,set(k){Object.assign(g,k)}};requestAnimationFrame(loop);
 }
