@@ -3,12 +3,13 @@
 <title>Tập ghép xe 3D</title>
 <meta name="claude:search" content="Trình mô phỏng 3D tập ghép xe dọc (lùi chuồng) và ghép xe ngang (đỗ song song) theo kích thước sa hình hạng B. Người học xoay vô lăng, giữ bàn đạp tiến hoặc lùi, nhìn hai gương, xem mẫu từng bước và được chấm điểm khi đè vạch hoặc quá giờ. Sân tập ban ngày, xe trắng, giao diện xanh biển báo. Parking simulator, driving test practice game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a4da3">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@500;700;800&display=swap">
 <style>
 :root{color-scheme:light;--blue:#0a4da3;--deep:#062e66;--ink:#0c1d33;--yel:#ffd21f;--red:#d3222a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#a9d4ee;color:var(--ink);font:500 16px/1.4 Overpass,"Segoe UI",Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:#a9d4ee;color:var(--ink);font:500 16px/1.4 Overpass,"Segoe UI",Arial,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
 button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 [hidden]{display:none!important}
@@ -28,16 +29,18 @@ h1{font-size:24px;line-height:1.1;font-weight:800;margin:0;white-space:nowrap}
 .num{margin-left:auto;display:flex;gap:18px;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .num small{font-size:14px;font-weight:500}
 .mid{display:grid;grid-template-columns:clamp(150px,24vw,300px) minmax(0,1fr) clamp(150px,24vw,300px);gap:12px;padding:12px 16px;align-items:start}
-.mir{aspect-ratio:1.5;border:6px solid #15202e;border-radius:14px 14px 22px 22px;position:relative}
+.mir{aspect-ratio:1.5;border:6px solid #15202e;border-radius:12px;position:relative}
 .mir span{position:absolute;left:0;right:0;bottom:2px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 3px #000}
 #coach{justify-self:center;max-width:520px;background:#fff;border-radius:10px;padding:10px 16px;box-shadow:0 2px 0 #0c1d3340}
 #coach b{display:block;color:var(--blue);font-weight:800}
 #coach p{margin:0}
 #msg{justify-self:center;background:var(--red);color:#fff;font-weight:700;border-radius:8px;padding:6px 14px;margin-top:8px;width:max-content;max-width:100%}
 #msg.ok{background:#0b7a3b}
-@media(max-width:720px){
-header{flex-wrap:wrap;padding:8px 12px}h1{font-size:20px}.num{font-size:18px;gap:12px}header .seg{order:3;width:100%}header .seg button{flex:1}
-.mid{grid-template-columns:1fr 1fr;padding:8px 12px;gap:8px}.mir{aspect-ratio:1.7}.mid .c{grid-column:1/-1;grid-row:2}#coach{padding:8px 12px;font-size:15px;line-height:1.3}}
+@media(max-width:720px) and (min-height:501px){
+h1{position:absolute;clip-path:inset(50%);width:1px;overflow:hidden}header{padding:6px 12px;gap:10px}.num{font-size:19px;gap:10px}header .seg button{padding:4px 11px;font-size:15px}
+.mid{grid-template-columns:1fr 1fr;padding:8px;gap:8px}.mir{border-width:5px}.mid .c{grid-column:1/-1;grid-row:2}#coach{padding:7px 12px;font-size:14px;line-height:1.3;width:100%}#coach b{font-size:16px}}
+@media(max-width:720px) and (min-height:501px) and (max-height:690px){.mir{aspect-ratio:1.8}#coach p{display:none}}
+@media(max-height:500px){header{padding:4px 12px}h1{font-size:19px}.num{font-size:19px}header .seg{padding:2px}.mid{grid-template-columns:24vw minmax(0,1fr) 24vw;padding:6px 10px}.mir{border-width:4px;max-width:210px;width:100%}#mr{justify-self:end}#coach{padding:5px 12px}#coach p{display:none}}
 </style>
 <header><h1>Tập ghép xe</h1>
 <div class="seg" id="task"><button data-v="doc">Ghép dọc</button><button data-v="ngang">Ghép ngang</button></div>
@@ -52,7 +55,8 @@ header{flex-wrap:wrap;padding:8px 12px}h1{font-size:20px}.num{font-size:18px;gap
 #whl{position:relative;width:168px;text-align:center}
 #wheel{width:168px;height:168px;touch-action:none;cursor:grab;display:block;filter:none}
 #stx{background:#fff;border-radius:6px;font-size:14px;font-weight:700;padding:3px 6px;margin-bottom:6px}
-.ped{display:flex;gap:10px}
+.ped{display:grid;grid-template-columns:auto auto;gap:8px}
+.ped #bZero{grid-column:1/-1;width:auto;height:44px;background:#fff;color:var(--ink);border:0;border-radius:8px;font-size:15px;box-shadow:0 2px 0 #0c1d3340}
 .ped button{width:84px;height:132px;border-radius:12px;background:#1b2836;color:#fff;border-bottom:8px solid #0a121b;touch-action:none;font-size:18px}
 .ped button svg{display:block;margin:0 auto 8px}
 .ped .down{border-bottom-width:2px;margin-top:6px;height:126px;background:var(--blue)}
@@ -62,21 +66,22 @@ header{flex-wrap:wrap;padding:8px 12px}h1{font-size:20px}.num{font-size:18px;gap
 .tools button{background:#fff;border-radius:8px;min-height:44px;padding:4px 12px;font-size:15px;box-shadow:0 2px 0 #0c1d3340}
 .tools [aria-pressed=true]{background:var(--yel)}
 #cam button{font-size:15px}
-@media(max-width:860px){#ctl{grid-template-columns:auto auto;justify-content:space-between;gap:8px 12px;padding-inline:12px}.bar{grid-column:1/-1;grid-row:1;gap:6px;align-items:stretch}.tools{flex-wrap:nowrap;gap:5px}.tools button{flex:1 1 auto;padding:4px 5px;font-size:14px;line-height:1.15}#cam button{flex:1;padding:4px;font-size:14px}#whl,#wheel{width:146px}#wheel{height:146px}.ped button{width:78px;height:118px}.ped .down{height:112px}}
-@media(max-height:560px){#whl,#wheel{width:118px}#wheel{height:118px}.ped button{height:92px;width:70px}.ped .down{height:86px}.mir{width:150px}#mr{justify-self:end}}
+@media(max-width:860px) and (min-height:501px){#ctl{grid-template-columns:auto auto;justify-content:space-between;gap:8px;padding-inline:8px}.bar{grid-column:1/-1;grid-row:1;gap:6px;align-items:stretch}.tools{flex-wrap:nowrap;gap:5px}.tools button{flex:1 1 auto;padding:4px 2px;font-size:14px;white-space:nowrap}#cam button{flex:1;padding:4px 2px;font-size:14px}#whl,#wheel{width:172px}#wheel{height:172px}.ped button{width:84px;height:134px}.ped .down{height:128px}}
+@media(max-width:860px) and (min-height:501px) and (max-height:690px){#whl,#wheel{width:150px}#wheel{height:150px}.ped button{height:108px}.ped .down{height:102px}}
+@media(max-height:500px){#ctl{padding-inline:10px;gap:8px;padding-bottom:8px}#whl,#wheel{width:136px}#wheel{height:136px}#stx{margin-bottom:3px;padding:1px 6px}.ped button{height:88px;width:72px;font-size:16px}.ped .down{height:82px}.bar{gap:5px}.tools{flex-wrap:nowrap;gap:5px}.tools button{padding:2px 9px;font-size:14px;min-height:40px;white-space:nowrap}#cam button{font-size:14px;padding:2px 10px;min-height:38px}}
 </style>
 <div id="ctl">
 <div id="whl"><div id="stx">Lái thẳng</div>
 <svg id="wheel" class="on" viewBox="-100 -100 200 200" role="slider" tabindex="0" aria-label="Vô lăng" aria-valuemin="-540" aria-valuemax="540" aria-valuenow="0"><circle r="98" fill="#ffffff55"/><g id="wg"><circle r="82" fill="none" stroke="#0a121b" stroke-width="22"/><circle r="84" fill="none" stroke="#33465a" stroke-width="10"/><path d="M-74-8Q0-34 74-8L72 14Q34 10 22 30L14 78H-14L-22 30Q-34 10-72 14Z" fill="#1b2836"/><circle r="22" fill="#33465a"/><rect x="-7" y="-95" width="14" height="22" rx="3" fill="#ffd21f"/></g></svg></div>
 <div class="bar">
-<div class="tools"><button id="bDemo" aria-pressed="false">Xem mẫu</button><button id="bZero">Trả thẳng lái</button><button id="bBack">Tua lại 3 giây</button><button id="bReset">Làm lại</button><button id="bHint" aria-pressed="true">Gợi ý</button><button id="bHelp">Cài đặt</button></div>
+<div class="tools"><button id="bDemo" aria-pressed="false">Xem mẫu</button><button id="bBack">Tua lại 3s</button><button id="bReset">Làm lại</button><button id="bHint" aria-pressed="true">Gợi ý</button><button id="bHelp">Cài đặt</button></div>
 <div class="seg" id="cam"><button data-v="orb">Toàn cảnh</button><button data-v="top">Trên cao</button><button data-v="in">Ghế lái</button><button data-v="rev">Camera lùi</button></div>
 </div>
-<div class="ped"><button id="pR"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 23 3 11h6V3h8v8h6z" fill="#fff"/></svg>Lùi</button><button id="pF"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 3 3 15h6v8h8v-8h6z" fill="#fff"/></svg>Tiến</button></div>
+<div class="ped"><button id="bZero">Trả thẳng lái</button><button id="pR"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 23 3 11h6V3h8v8h6z" fill="#fff"/></svg>Lùi</button><button id="pF"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 3 3 15h6v8h8v-8h6z" fill="#fff"/></svg>Tiến</button></div>
 </div></div>
 
 <style>
-dialog{border:0;border-radius:14px;padding:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:#fff}
+dialog{touch-action:pan-y;border:0;border-radius:14px;padding:22px;width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--ink);background:#fff}
 dialog::backdrop{background:#062e66aa}
 dialog h2{margin:0 0 8px;font-size:26px;line-height:1.1;font-weight:800}
 dialog h3{margin:18px 0 4px;font-size:17px;font-weight:800;color:var(--blue)}
@@ -285,15 +290,16 @@ M(Bx(.1,.05,B-.3),trim,1.22,1.5,0,inn,0);
 const N=36,track=[-1,1].map(()=>{const ge=new T.BufferGeometry();ge.setAttribute('position',new T.BufferAttribute(new Float32Array((N+1)*6),3));const ix=[];for(let i=0;i<N;i++)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2);ge.setIndex(ix);const m=new T.Mesh(ge,new T.MeshBasicMaterial({color:'#2fc4ff',transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}));m.frustumCulled=false;m.renderOrder=2;S.add(m);return m});
 const mk=new T.Group();S.add(mk);{const m=new T.MeshBasicMaterial({color:'#ffd21f'}),cx=A/2-RO,t=.07;for(const[w,d,x,z]of[[A,t,cx,-B/2],[A,t,cx,B/2],[t,B,-RO,0],[t,B,F,0]]){M(Bx(w,.02,d),m,x,.02,z,mk,0)}for(const s of[-1,1]){const q=M(Bx(.9,.02,t),m,F-.75,.02,s*.3,mk,0);q.rotation.y=s*.72}}
 // camera
+const cv=$('cv');
 const cam=new T.PerspectiveCamera(45,1,.08,400),mc=new T.PerspectiveCamera(42,1.5,.05,200);
 const orb={az:.42,el:.62,k:1},look={y:0,p:0},tg=new T.Vector3(0,0,-1);
 const rt=[0,1].map(()=>new T.WebGLRenderTarget(512,342,{samples:4}));
 const hud=new T.Scene(),hc=new T.OrthographicCamera(-1,1,1,-1,0,2),hq=new T.Mesh(new T.PlaneGeometry(2,2),new T.MeshBasicMaterial({depthTest:false,fog:false}));hq.position.z=-1;hud.add(hq);{const u=hq.geometry.attributes.uv;for(let i=0;i<4;i++)u.setX(i,1-u.getX(i))}
 const local=(c,x,y,z,yaw,pitch)=>{const p=wpt(g,x,z),a=g.h+yaw;c.up.set(0,1,0);c.position.set(p[0],y,p[1]);c.lookAt(p[0]+Math.cos(a)*Math.cos(pitch),y+Math.sin(pitch),p[1]+Math.sin(a)*Math.cos(pitch))};
-let roll=0,lx=0,lz=0,W=0,H=0,box;
-function size(){W=innerWidth;H=innerHeight;R.setSize(W,H,false);const c=$('app').getBoundingClientRect(),t=document.querySelector('.mid').getBoundingClientRect(),b=$('ctl').getBoundingClientRect(),hd=document.querySelector('header').getBoundingClientRect();
-  box={top:W>720?hd.bottom:t.bottom,bot:W>860?H-70:b.top};box.h=Math.max(160,box.bot-box.top);box.off=H/2-(box.top+box.bot)/2}
-addEventListener('resize',size);const ro=new ResizeObserver(size);ro.observe($('ctl'));ro.observe(document.querySelector('.mid'));
+const touch=matchMedia('(pointer:coarse)').matches;let tog=0,roll=0,lx=0,lz=0,W=0,H=0,box;
+function size(){W=cv.clientWidth;H=cv.clientHeight;R.setSize(W,H,false);const c=$('app').getBoundingClientRect(),t=document.querySelector('.mid').getBoundingClientRect(),b=$('ctl').getBoundingClientRect(),hd=document.querySelector('header').getBoundingClientRect();
+  const low=H<=500;box={top:W>720||low?hd.bottom:t.bottom,bot:low?H-20:W>860?H-70:b.top};box.h=Math.max(160,box.bot-box.top);box.off=H/2-(box.top+box.bot)/2}
+addEventListener('resize',size);const ro=new ResizeObserver(size);ro.observe($('ctl'));ro.observe(cv);ro.observe(document.querySelector('.mid'));
 function draw(){
   car.position.set(g.x,0,g.z);car.rotation.y=-g.h;
   const d=(g.x-lx)*Math.cos(g.h)+(g.z-lz)*Math.sin(g.h);lx=g.x;lz=g.z;if(Math.abs(d)<1)roll-=d/.3;
@@ -304,7 +310,8 @@ function draw(){
   mk.visible=!!hint&&g.step<3;if(g.step<3){const p=L.poses[g.step];mk.position.set(p[0],0,p[1]);mk.rotation.y=-p[2]}
   // gương
   inn.visible=false;cab.visible=true;
-  for(const i of[0,1]){const s=i?1:-1;local(mc,1.75,1.06,s*1.0,PI-s*.17,-.2);R.setRenderTarget(rt[i]);R.clear();R.render(S,mc)}
+  const asM=$('ml').clientWidth/$('ml').clientHeight;if(Math.abs(mc.aspect-asM)>.01){mc.aspect=asM;mc.updateProjectionMatrix()}
+  tog^=1;for(const i of touch?[tog]:[0,1]){const s=i?1:-1;local(mc,1.75,1.06,s*1.0,PI-s*.22,-.2);R.setRenderTarget(rt[i]);R.clear();R.render(S,mc)}
   R.setRenderTarget(null);
   // góc chính
   const c=cfg.cam,asp=W/H;cam.aspect=asp;cam.up.set(0,1,0);
@@ -318,10 +325,10 @@ function draw(){
   else local(cam,-RO-.03,.98,0,PI+look.y*.5,-.55+look.p*.5);
   cam.setViewOffset(W,H,0,c==='in'?Math.round(box.off*.6):Math.round(box.off),W,H);cam.updateProjectionMatrix();
   R.setViewport(0,0,W,H);R.setScissorTest(false);R.clear();R.render(S,cam);
-  R.setScissorTest(true);for(const i of[0,1]){const b=$(i?'mr':'ml').getBoundingClientRect(),x=b.left+4,y=H-b.bottom+4,w=b.width-8,h=b.height-8;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);hq.material.map=rt[i].texture;R.render(hud,hc)}R.setScissorTest(false);
+  const o=cv.getBoundingClientRect(),kx=W/o.width,ky=H/o.height;R.setScissorTest(true);for(const i of[0,1]){const b=$(i?'mr':'ml').getBoundingClientRect(),x=(b.left-o.left+4)*kx,y=(o.bottom-b.bottom+4)*ky,w=(b.width-8)*kx,h=(b.height-8)*ky;R.setViewport(x,y,w,h);R.setScissor(x,y,w,h);hq.material.map=rt[i].texture;R.render(hud,hc)}R.setScissorTest(false);
 }
 // kéo và thu phóng
-const cv=$('cv'),pt=new Map();let pin=0;
+const pt=new Map();let pin=0;
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);pin=0};
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);
   if(pt.size>1){const[a,b]=[...pt.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pin)orb.k=clamp(orb.k*pin/q,.45,1.8);pin=q;return}
@@ -354,6 +361,7 @@ addEventListener('keydown',e=>{if($('res').open||$('help').open||e.ctrlKey||e.me
   if(k.startsWith('Arrow')||'wasd'.includes(k)){e.preventDefault();keys[k]=1;if(demo&&!e.repeat)startDemo()}
   else if(k==='c')zero=true;else if(k==='z')back();else if(k==='r'){demo=null;reset();sync()}else if('1234'.includes(k))$('cam').children[k-1].click()});
 addEventListener('keyup',e=>{keys[e.key.length===1?e.key.toLowerCase():e.key]=0});
+addEventListener('gesturestart',e=>e.preventDefault());
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0;ped.f=ped.r=0});
 // ---------- Chạy ----------
 function start(d={}){

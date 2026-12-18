@@ -15,4 +15,4 @@ Toàn bộ trang nằm trong `index.html`, không cần build. Mở file bằng 
 | R | Làm lại |
 | 1–4 | Đổi góc nhìn |
 
-Trên điện thoại: xoay vô lăng bằng ngón tay, giữ bàn đạp Tiến hoặc Lùi.
+Giao diện ưu tiên điện thoại, dùng được cả dọc lẫn ngang: xoay vô lăng bằng ngón tay, giữ bàn đạp Tiến hoặc Lùi.
